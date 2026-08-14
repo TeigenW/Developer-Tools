@@ -4,8 +4,6 @@
 
 ------
 
-
-
 ## 🚀 方案 A：一键极速初始化（推荐）
 
 如果您想省去繁琐的复制粘贴和新建文件步骤，可以直接在您的 Mac 终端中运行下面这行命令。它会自动完成以下工作：
@@ -15,14 +13,12 @@
 3. 自动生成我们精心编写的 macOS 交互式管理脚本 manage-penpot.sh 并赋予执行权限。
 
 ```bash
-mkdir -p ~/Developer/penpot && cd ~/Developer/penpot && curl -fsSL -o docker-compose.yaml https://raw.githubusercontent.com/penpot/penpot/main/docker/images/docker-compose.yaml && curl -fsSL -o manage-penpot.sh https://gist.githubusercontent.com/y80/28f9d0263f101df4b4b2c01997972ba7/raw/manage-penpot.sh && chmod +x manage-penpot.sh && echo -e "\033[0;32m[OK] 所有环境初始化成功！工作目录：~/Developer/penpot\033[0m"
+mkdir -p ~/Developer/penpot && cd ~/Developer/penpot && curl -fsSL -o docker-compose.yaml https://raw.githubusercontent.com/penpot/penpot/main/docker/images/docker-compose.yaml && curl -fsSL -o manage-penpot.sh https://raw.githubusercontent.com/TeigenW/Developer-Tools/refs/heads/main/penpot/penpot_mac_deploy/manage-penpot.sh && chmod +x manage-penpot.sh && echo -e "\033[0;32m[OK] 所有环境初始化成功！工作目录：~/Developer/penpot\033[0m"
 ```
 
 运行完后，您就可以直接通过 ./manage-penpot.sh 开启管理面板了！
 
 ------
-
-
 
 ## 🛠️ 方案 B：手动配置步骤（适合喜欢看清细节的开发者）
 
@@ -31,34 +27,26 @@ mkdir -p ~/Developer/penpot && cd ~/Developer/penpot && curl -fsSL -o docker-com
 ### 步骤 1：创建目录并下载官方 docker-compose.yaml
 
 1. 打开终端，创建本地工作文件夹并进入：
-
+   
    ```bash
    mkdir -p ~/Developer/penpot && cd ~/Developer/penpot
    ```
 
-   
-
 2. 使用 curl 从官方拉取最新的容器编排配置文件[[1](https://www.google.com/url?sa=E&q=https%3A%2F%2Fvertexaisearch.cloud.google.com%2Fgrounding-api-redirect%2FAUZIYQHiga8kVsA3Ju7QWWimcYSVU5J8_TEmcJIOPYDSphvgmpPsqJEKloxtmz0iTJs9Leb_ll9jqNpnc5Vq6iqN2nS-hUAsPgPGdZNkSaeqju8oicZwCCRq70WrYp87aKGWn1oFAUJiGSzE_2BqG1wiGjQGeSAvets%3D)]：
-
+   
    ```bash
    curl -o docker-compose.yaml https://raw.githubusercontent.com/penpot/penpot/main/docker/images/docker-compose.yaml
    ```
 
-   
-
 ------
-
-
 
 ### 步骤 2：创建交互式管理脚本 manage-penpot.sh
 
 1. 在当前目录下新建脚本文件：
-
+   
    ```bash
    nano manage-penpot.sh
    ```
-
-   
 
 2. 将以下脚本代码完整复制并粘贴进编辑器中：
 
@@ -105,32 +93,32 @@ prepare_env() {
 wait_for_backend() {
     echo -e "${YELLOW}[检测] 正在等待 Penpot 后端数据库与微服务初始化...${NC}"
     echo -e "${YELLOW}[提示] 首次部署或关机后冷启动通常需要 1~2 分钟，请稍候...${NC}"
-    
+
     local count=0
     local max_timeout=150 # 最大等待 150 秒
     local spin='-\|/'
-    
+
     while [ $count -lt $max_timeout ]; do
         # 检查容器是否意外挂掉
         if ! docker compose -p "$PROJECT_NAME" ps | grep -q "penpot-backend"; then
             echo -e "\n${RED}[错误] 检测到 penpot-backend 容器已意外退出，初始化终止。请选择 3 查看日志。${NC}"
             return 1
         fi
-        
+
         # 检查后端日志是否已经出现系统就绪标志 [app.main]
         if docker compose -p "$PROJECT_NAME" logs penpot-backend 2>&1 | grep -q "\[app.main\]"; then
             echo -e "\n${GREEN}[就绪] 🎉 监测到后端微服务已完全启动并成功就绪！${NC}"
             echo -e "${GREEN}[就绪] 现在您可以放心进入浏览器，不会再有白屏了。${NC}"
             return 0
         fi
-        
+
         # 显示旋转加载动画
         printf "\r${CYAN}[载入中 %ss] %s 后端服务正在进行冷启动和数据库迁移...${NC}" "$count" "${spin:$((count%4)):1}"
-        
+
         sleep 1
         count=$((count+1))
     done
-    
+
     echo -e "\n${YELLOW}[警告] 等待超时（150秒）。后端可能仍在初始化中，或者配置有误。建议您选择 3 查看日志。${NC}"
     return 1
 }
@@ -199,7 +187,7 @@ get_activation_link() {
     prepare_env
     echo -e "${CYAN}[检索] 正在从后台日志中检索未激活的确认链接...${NC}"
     LINKS=$(docker compose -p "$PROJECT_NAME" logs penpot-backend 2>/dev/null | grep -oE "http://localhost:9001/confirmation/[a-zA-Z0-9-]+" | uniq)
-    
+
     if [ -n "$LINKS" ]; then
         echo -e "${GREEN}[成功] 找到以下注册验证链接，请复制并在浏览器打开：${NC}"
         echo -e "${BLUE}${LINKS}${NC}"
@@ -236,10 +224,10 @@ setup_mirror() {
     fi
 
     echo -e "${YELLOW}[配置] 正在为您自动配置国内优质 Docker 镜像加速源（上海交大/南京大学/百度云）...${NC}"
-    
+
     # 1. 备份原文件
     cp "$config_file" "${config_file}.bak"
-    
+
     # 2. 检查是否已经配置过镜像源，防止重复写入导致文件损坏
     if grep -q "registry-mirrors" "$config_file"; then
         echo -e "${YELLOW}[提示] 您的配置文件中已经存在 'registry-mirrors'，为安全起见，脚本已跳过自动覆盖。${NC}"
@@ -278,10 +266,10 @@ restore_default_mirror() {
     fi
 
     echo -e "${YELLOW}[配置] 正在为您将 Colima 虚拟机配置还原为官方默认源...${NC}"
-    
+
     # 1. 备份当前配置
     cp "$config_file" "${config_file}.bak"
-    
+
     # 2. 使用高可靠的 awk 自动抹除所有的 registry-mirrors 并将 docker 重置为 {}
     awk '
     /^docker:/ {
@@ -386,7 +374,7 @@ main() {
         exit 1
     fi
     prepare_env
-    
+
     while true; do
         show_menu
         read -p "请选择操作 [0-14]: " CHOICE
@@ -421,8 +409,6 @@ main
 
 ------
 
-
-
 ### 步骤 3：赋予可执行权限
 
 这一步是解决 zsh: permission denied 报错的黄金步骤，在终端运行：
@@ -433,20 +419,18 @@ chmod +x manage-penpot.sh
 
 ------
 
-
-
 ## 🏃 运行指引：开始启动
 
 现在，所有文件均已完美就绪，我们可以开机运行了：
 
 1. **唤醒 Colima 容器引擎**（分配 4GB 内存以让运行极为顺畅）：
-
+   
    ```bash
    colima start --cpu 4 --memory 4
    ```
 
 2. **启动管理面板**：
-
+   
    ```bash
    ./manage-penpot.sh
    ```
